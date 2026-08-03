@@ -2,16 +2,20 @@
 use std::io::{self, Write};
 
 fn main() {
-    const EXIT_COMMAND: &str = "exit";
     loop {
         print!("$ ");
         io::stdout().flush().unwrap();
 
         let mut command = String::new();
+
         io::stdin().read_line(&mut command).unwrap();
-        if command.trim() == EXIT_COMMAND {
+
+        if command.trim() == "exit" {
             break;
+        } else if command.starts_with("echo ") {
+            println!("{}", &command[5..]);
+        } else {
+            println!("{}: command not found", command.trim());
         }
-        println!("{}: command not found", command.trim());
     }
 }
