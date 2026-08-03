@@ -9,13 +9,14 @@ fn main() {
         let mut command = String::new();
 
         io::stdin().read_line(&mut command).unwrap();
+        command = command.trim().to_string();
 
-        if command.trim() == "exit" {
+        if command == "exit" {
             break;
         } else if command.starts_with("echo ") {
-            print!("{}", &command[5..]);
+            println!("{}", &command[5..]);
         } else {
-            println!("{}: command not found", command.trim());
+            println!("{}: command not found", command);
         }
     }
 }
