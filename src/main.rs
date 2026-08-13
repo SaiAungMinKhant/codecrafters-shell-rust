@@ -42,7 +42,7 @@ fn main() {
         if command == Some(&"exit") {
             exit(0);
         } else if command == Some(&"echo") {
-            let argument = input_vec[1];
+            let argument = &input_vec[1..].join(" ");
             println!("{}", argument);
         } else if command == Some(&"type") {
             let argument = input_vec[1];
