@@ -1,3 +1,4 @@
+use std::fs;
 #[allow(unused_imports)]
 use std::io::{self, Write};
 use std::{
@@ -13,8 +14,11 @@ fn find_in_path(command: &str) -> Option<PathBuf> {
     let paths = path.split(":");
     for dir in paths {
         let candidate = Path::new(dir).join(command);
-        if candidate.exists() {
-            return Some(candidate);
+        let metadata = fs::metadata(&candidate);
+        if metadata.is_ok() {
+            if candidate.exists() {
+                return Some(candidate);
+            }
         }
     }
     None
