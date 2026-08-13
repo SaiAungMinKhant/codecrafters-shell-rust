@@ -1,5 +1,6 @@
 #[allow(unused_imports)]
 use std::io::{self, Write};
+use std::process::exit;
 use std::{
     env,
     path::{Path, PathBuf},
@@ -32,17 +33,19 @@ fn main() {
         print!("$ ");
         io::stdout().flush().unwrap();
 
-        let mut command = String::new();
+        let mut input = String::new();
 
-        io::stdin().read_line(&mut command).unwrap();
-        command = command.trim().to_string();
-
-        if command == "exit" {
-            break;
-        } else if command.starts_with("echo ") {
-            println!("{}", &command[5..]);
-        } else if command.starts_with("type ") {
-            let argument = &command[5..];
+        io::stdin().read_line(&mut input).unwrap();
+        input = input.trim().to_string();
+        let input_vec: Vec<_> = input.trim().split(" ").collect();
+        let command = input_vec.get(0);
+        if command == Some(&"exit") {
+            exit(0);
+        } else if command == Some(&"echo") {
+            let argument = input_vec[1];
+            println!("{}", argument);
+        } else if command == Some(&"type") {
+            let argument = input_vec[1];
             if BUILT_IN_COMMANDS.contains(&argument) {
                 println!("{} is a shell builtin", argument);
             } else if let Some(p) = find_in_path(argument) {
@@ -51,7 +54,7 @@ fn main() {
                 println!("{}: not found", argument)
             }
         } else {
-            println!("{}: command not found", command);
+            println!("{}: command not found", input);
         }
     }
 }
