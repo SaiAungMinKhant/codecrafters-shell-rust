@@ -1,10 +1,11 @@
-use std::fs;
 #[allow(unused_imports)]
 use std::io::{self, Write};
 use std::{
     env,
     path::{Path, PathBuf},
 };
+use std::{fs, os::unix::fs::PermissionsExt};
+
 fn find_in_path(command: &str) -> Option<PathBuf> {
     let path = match env::var("PATH") {
         Ok(val) => val,
@@ -14,11 +15,11 @@ fn find_in_path(command: &str) -> Option<PathBuf> {
     for dir in paths {
         let candidate = Path::new(dir).join(command);
         let metadata = fs::metadata(&candidate);
-        let readonly = match &metadata {
-            Ok(m) => m.permissions().readonly(),
+        let is_executable = match &metadata {
+            Ok(m) => m.permissions().mode() & 0o111 != 0,
             Err(_) => false,
         };
-        if metadata.is_ok() && !readonly {
+        if is_executable {
             return Some(candidate);
         }
     }
