@@ -5,7 +5,6 @@ use std::{
     env,
     path::{Path, PathBuf},
 };
-
 fn find_in_path(command: &str) -> Option<PathBuf> {
     let path = match env::var("PATH") {
         Ok(val) => val,
@@ -15,10 +14,12 @@ fn find_in_path(command: &str) -> Option<PathBuf> {
     for dir in paths {
         let candidate = Path::new(dir).join(command);
         let metadata = fs::metadata(&candidate);
-        if metadata.is_ok() {
-            if candidate.exists() {
-                return Some(candidate);
-            }
+        let readonly = match &metadata {
+            Ok(m) => m.permissions().readonly(),
+            Err(_) => false,
+        };
+        if metadata.is_ok() && !readonly {
+            return Some(candidate);
         }
     }
     None
