@@ -7,6 +7,8 @@ use std::{
 };
 use std::{fs, os::unix::fs::PermissionsExt};
 
+const BUILT_IN_COMMANDS: [&str; 3] = ["exit", "type", "echo"];
+
 fn find_in_path(command: &str) -> Option<PathBuf> {
     let path = match env::var("PATH") {
         Ok(val) => val,
@@ -15,8 +17,7 @@ fn find_in_path(command: &str) -> Option<PathBuf> {
     let paths = path.split(":");
     for dir in paths {
         let candidate = Path::new(dir).join(command);
-        let metadata = fs::metadata(&candidate);
-        let is_executable = match &metadata {
+        let is_executable = match fs::metadata(&candidate) {
             Ok(m) => m.permissions().mode() & 0o111 != 0,
             Err(_) => false,
         };
@@ -27,8 +28,17 @@ fn find_in_path(command: &str) -> Option<PathBuf> {
     None
 }
 
+fn handle_type(argument: &str) {
+    if BUILT_IN_COMMANDS.contains(&argument) {
+        println!("{} is a shell builtin", argument);
+    } else if let Some(p) = find_in_path(argument) {
+        println!("{} is {}", argument, p.display());
+    } else {
+        println!("{}: not found", argument)
+    }
+}
+
 fn main() {
-    const BUILT_IN_COMMANDS: [&str; 3] = ["exit", "type", "echo"];
     loop {
         print!("$ ");
         io::stdout().flush().unwrap();
@@ -37,24 +47,21 @@ fn main() {
 
         io::stdin().read_line(&mut input).unwrap();
         input = input.trim().to_string();
-        let input_vec: Vec<_> = input.trim().split(" ").collect();
-        let command = input_vec.get(0);
-        if command == Some(&"exit") {
-            exit(0);
-        } else if command == Some(&"echo") {
-            let argument = &input_vec[1..].join(" ");
-            println!("{}", argument);
-        } else if command == Some(&"type") {
-            let argument = input_vec[1];
-            if BUILT_IN_COMMANDS.contains(&argument) {
-                println!("{} is a shell builtin", argument);
-            } else if let Some(p) = find_in_path(argument) {
-                println!("{} is {}", argument, p.display());
-            } else {
-                println!("{}: not found", argument)
-            }
-        } else {
+        let input_vec: Vec<_> = input.split(" ").collect();
+        let command = input_vec[0];
+        if !BUILT_IN_COMMANDS.contains(&command) {
             println!("{}: command not found", input);
+            continue;
+        }
+        if command == "exit" {
+            exit(0);
+        }
+        if command == "echo" {
+            let argument = input_vec[1..].join(" ");
+            println!("{}", argument);
+        }
+        if command == "type" && input_vec.len() >= 2 {
+            handle_type(input_vec[1]);
         }
     }
 }
