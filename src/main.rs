@@ -1,9 +1,27 @@
 #[allow(unused_imports)]
 use std::io::{self, Write};
+use std::{
+    env,
+    path::{Path, PathBuf},
+};
+
+fn find_in_path(command: &str) -> Option<PathBuf> {
+    let path = match env::var("PATH") {
+        Ok(val) => val,
+        Err(_) => return None,
+    };
+    let paths = path.split(":");
+    for dir in paths {
+        let candidate = Path::new(dir).join(command);
+        if candidate.exists() {
+            return Some(candidate);
+        }
+    }
+    None
+}
 
 fn main() {
-    let builtin = ["exit", "type", "echo"];
-
+    const BUILT_IN_COMMANDS: [&str; 3] = ["exit", "type", "echo"];
     loop {
         print!("$ ");
         io::stdout().flush().unwrap();
@@ -19,8 +37,10 @@ fn main() {
             println!("{}", &command[5..]);
         } else if command.starts_with("type ") {
             let argument = &command[5..];
-            if builtin.contains(&argument) {
+            if BUILT_IN_COMMANDS.contains(&argument) {
                 println!("{} is a shell builtin", argument);
+            } else if let Some(p) = find_in_path(argument) {
+                println!("{} is {}", argument, p.display());
             } else {
                 println!("{}: not found", argument)
             }
