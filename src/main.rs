@@ -1,22 +1,16 @@
 #[allow(unused_imports)]
 use std::io::{self, Write};
 use std::process::{Command, exit};
-use std::{
-    env,
-    path::{Path, PathBuf},
-};
+use std::{env, path::PathBuf};
 use std::{fs, os::unix::fs::PermissionsExt};
 
 const BUILT_IN_COMMANDS: [&str; 3] = ["exit", "type", "echo"];
 
 fn find_in_path(command: &str) -> Option<PathBuf> {
-    let path = match env::var("PATH") {
-        Ok(val) => val,
-        Err(_) => return None,
-    };
-    let paths = path.split(":");
-    for dir in paths {
-        let candidate = Path::new(dir).join(command);
+    let path = env::var_os("PATH")?;
+
+    for dir in env::split_paths(&path) {
+        let candidate = dir.join(command);
         let is_executable = match fs::metadata(&candidate) {
             Ok(m) => m.permissions().mode() & 0o111 != 0,
             Err(_) => false,
@@ -26,6 +20,10 @@ fn find_in_path(command: &str) -> Option<PathBuf> {
         }
     }
     None
+}
+
+fn is_executable(command: &str) -> bool {
+    find_in_path(command).is_some()
 }
 
 fn handle_type(argument: &str) {
@@ -48,32 +46,33 @@ fn main() {
         io::stdin().read_line(&mut input).unwrap();
         input = input.trim().to_string();
         let input_vec: Vec<_> = input.split(" ").collect();
-
+        // input_vec.iter().for_each(|x| println!("input: {}", x));
         let command = input_vec[0];
-        if input_vec.len() >= 1 {
-            if let Some(path) = find_in_path(command) {
-                let output = Command::new(path)
-                    .arg(input_vec[1])
-                    .arg(input_vec[2])
-                    .output()
-                    .expect("failed to execute process");
-            }
-        }
-
-        if !BUILT_IN_COMMANDS.contains(&command) {
-            println!("{}: command not found", input);
-            continue;
-        }
+        let args = &input_vec[1..];
 
         if command == "exit" {
             exit(0);
         }
         if command == "echo" {
-            let argument = input_vec[1..].join(" ");
-            println!("{}", argument);
+            let joined = args.join(" ");
+            println!("{}", joined);
+            continue;
         }
         if command == "type" && input_vec.len() >= 2 {
             handle_type(input_vec[1]);
+            continue;
+        }
+        if !BUILT_IN_COMMANDS.contains(&command) && !is_executable(command) {
+            println!("{}: command not found", input);
+            continue;
+        }
+        if is_executable(command) {
+            let output = Command::new(command)
+                .args(args)
+                .output()
+                .expect("failed to execute process");
+            let _ = io::stdout().write_all(&output.stdout);
+            let _ = io::stderr().write_all(&output.stderr);
         }
     }
 }
