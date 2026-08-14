@@ -11,11 +11,12 @@ fn find_in_path(command: &str) -> Option<PathBuf> {
 
     for dir in env::split_paths(&path) {
         let candidate = dir.join(command);
-        let is_executable = match fs::metadata(&candidate) {
+        let metadata = fs::metadata(&candidate);
+        let is_executable = match &metadata {
             Ok(m) => m.permissions().mode() & 0o111 != 0,
             Err(_) => false,
         };
-        let is_dir = match fs::metadata(&candidate) {
+        let is_dir = match &metadata {
             Ok(m) => m.is_dir(),
             Err(_) => false,
         };
@@ -47,9 +48,13 @@ fn main() {
 
         let mut input = String::new();
 
-        io::stdin().read_line(&mut input).unwrap();
+        let bytes_read = io::stdin().read_line(&mut input).unwrap();
+        if bytes_read == 0 {
+            println!();
+            break;
+        }
         input = input.trim().to_string();
-        if input == "" {
+        if input.is_empty() {
             continue;
         }
 
