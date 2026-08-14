@@ -15,7 +15,11 @@ fn find_in_path(command: &str) -> Option<PathBuf> {
             Ok(m) => m.permissions().mode() & 0o111 != 0,
             Err(_) => false,
         };
-        if is_executable {
+        let is_dir = match fs::metadata(&candidate) {
+            Ok(m) => m.is_dir(),
+            Err(_) => false,
+        };
+        if is_executable && !is_dir {
             return Some(candidate);
         }
     }
@@ -45,6 +49,10 @@ fn main() {
 
         io::stdin().read_line(&mut input).unwrap();
         input = input.trim().to_string();
+        if input == "" {
+            continue;
+        }
+
         let input_vec: Vec<_> = input.split(" ").collect();
         // input_vec.iter().for_each(|x| println!("input: {}", x));
         let command = input_vec[0];
@@ -63,16 +71,18 @@ fn main() {
             continue;
         }
         if !BUILT_IN_COMMANDS.contains(&command) && !is_executable(command) {
-            println!("{}: command not found", input);
+            println!("{}: command not found", command);
             continue;
         }
-        if is_executable(command) {
-            let output = Command::new(command)
-                .args(args)
-                .output()
-                .expect("failed to execute process");
-            let _ = io::stdout().write_all(&output.stdout);
-            let _ = io::stderr().write_all(&output.stderr);
-        }
+
+        let output = match Command::new(command).args(args).output() {
+            Ok(o) => o,
+            Err(e) => {
+                eprintln!("{}: {}", command, e);
+                continue;
+            }
+        };
+        let _ = io::stdout().write_all(&output.stdout);
+        let _ = io::stderr().write_all(&output.stderr);
     }
 }
