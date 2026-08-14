@@ -1,6 +1,6 @@
 #[allow(unused_imports)]
 use std::io::{self, Write};
-use std::process::exit;
+use std::process::{Command, exit};
 use std::{
     env,
     path::{Path, PathBuf},
@@ -48,11 +48,23 @@ fn main() {
         io::stdin().read_line(&mut input).unwrap();
         input = input.trim().to_string();
         let input_vec: Vec<_> = input.split(" ").collect();
+
         let command = input_vec[0];
+        if input_vec.len() >= 1 {
+            if let Some(path) = find_in_path(command) {
+                let output = Command::new(path)
+                    .arg(input_vec[1])
+                    .arg(input_vec[2])
+                    .output()
+                    .expect("failed to execute process");
+            }
+        }
+
         if !BUILT_IN_COMMANDS.contains(&command) {
             println!("{}: command not found", input);
             continue;
         }
+
         if command == "exit" {
             exit(0);
         }
